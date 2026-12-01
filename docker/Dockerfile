@@ -30,6 +30,17 @@ RUN if id -u ubuntu >/dev/null 2>&1; then userdel -r ubuntu; fi \
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Runtime for the Jazzy arm/rail controller and its Isaac joint-state bridge.
+RUN if [ "${ROS_DISTRO}" = jazzy ]; then \
+        apt-get update && apt-get install -y --no-install-recommends \
+            ros-jazzy-controller-manager \
+            ros-jazzy-joint-state-broadcaster \
+            ros-jazzy-joint-state-topic-hardware-interface \
+            ros-jazzy-joint-trajectory-controller \
+            ros-jazzy-launch-param-builder \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 USER ${USERNAME}
 WORKDIR /ws
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc \

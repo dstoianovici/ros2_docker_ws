@@ -18,7 +18,7 @@ build:          ## Build enabled services (ros2: docker build, isaac_sim: docker
 
 up:             ## Start enabled services
 	./scripts/xhost.sh
-	$(COMPOSE) up -d
+	$(COMPOSE) up -d --build
 
 shell:          ## Open a shell in the ROS 2 container
 	$(COMPOSE_ALL) exec ros2 bash

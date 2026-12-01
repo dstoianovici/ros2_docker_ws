@@ -54,6 +54,9 @@ Each service belongs to a Docker Compose profile. Each profile is turned on by a
 | `BUILD_ROS2` | `ros2` | `ros2` | `docker build` of `docker/Dockerfile` | `true` |
 | `BUILD_ISAAC_SIM` | `isaac_sim` | `isaac-sim` | `docker pull` of `ISAAC_SIM_IMAGE` | `false` |
 
+`make up` builds the enabled ROS development image before starting its container. Docker reuses cached layers.
+The Jazzy image includes the workcell controller manager, trajectory controller, and joint-state bridge.
+
 `make build` and `make up` use only the services whose flag is `true`. `make shell`, `make logs`, `make ps`
 and `make down` work on every service, whatever the flags say.
 
