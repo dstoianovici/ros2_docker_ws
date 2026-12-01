@@ -1,34 +1,12 @@
 // See https://containers.dev/implementors/json_reference/ for format details.
-// Uses the same image as the `ros2` compose service (docker/Dockerfile).
 {
 	"name": "ros2_docker_ws",
-	"build": {
-		"dockerfile": "../docker/Dockerfile",
-		"context": "..",
-		"args": {
-			"ROS_DISTRO": "jazzy",
-			"USER_UID": "${localEnv:UID:1000}",
-			"USER_GID": "1000"
-		}
-	},
+	"dockerComposeFile": ["../docker-compose.yml", "docker-compose.devcontainer.yml"],
+	"service": "ros2",
+	"runServices": ["ros2"],
+	"shutdownAction": "none",
 	"remoteUser": "ros",
-	"workspaceMount": "source=${localWorkspaceFolder},target=/ws,type=bind",
 	"workspaceFolder": "/ws",
-	"runArgs": [
-		"--network=host",
-		"--ipc=host",
-		"--gpus=all",
-		"--cap-add=SYS_PTRACE",
-		"--security-opt=seccomp=unconfined",
-		"--security-opt=apparmor=unconfined",
-		"--volume=/tmp/.X11-unix:/tmp/.X11-unix"
-	],
-	"containerEnv": {
-		"DISPLAY": "${localEnv:DISPLAY}",
-		"ROS_DOMAIN_ID": "0",
-		"RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
-		"FASTRTPS_DEFAULT_PROFILES_FILE": "/ws/config/fastdds.xml"
-	},
 	"customizations": {
 		"vscode": {
 			"settings": {

@@ -6,10 +6,10 @@ You get:
 
 - **A ROS 2 development container** (`ros2` service) built from [`docker/Dockerfile`](docker/Dockerfile).
   It runs ROS 2 Jazzy by default (Humble also works) and includes colcon, rosdep, vcstool, Nav2, RViz,
-  the ament linters and gdb. This repo is mounted at `/ws`.
+  the ament linters and gdb. The selected workspace is mounted at `/ws`.
 - **An Isaac Sim container** (`isaac-sim` service) that runs NVIDIA's official image with the ROS 2 bridge turned on.
 - **Build flags** in `.env` that choose which services are built and run.
-- **A VS Code Dev Container** that uses the same image, plus tasks, debugging and linting.
+- **A VS Code Dev Container** that uses the same Compose service, with extensions for ROS 2 development.
 - **An example package**, [`isaac_bridge_demo`](src/isaac_bridge_demo), that drives a simulated robot over the ROS 2 bridge.
 
 All containers use the host's network and IPC namespace, so ROS 2 nodes in the containers and on the host
@@ -22,7 +22,9 @@ find each other automatically.
   [Isaac Sim requirements](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html).
 - An [NGC](https://ngc.nvidia.com) API key, only if you use Isaac Sim
 
-`make setup` installs Docker and the NVIDIA Container Toolkit.
+`make setup` installs Docker and the NVIDIA Container Toolkit. Both Compose
+services request the host GPUs through Docker's NVIDIA device reservation.
+Run `nvidia-smi -L` on the host to check the driver before running setup.
 
 ## Quick start
 
@@ -76,12 +78,29 @@ The Makefile calls [`scripts/compose.sh`](scripts/compose.sh), which runs `docke
 | `ROS_DISTRO` | `jazzy` | Also accepts `humble`. Must be a distro the Isaac Sim ROS 2 bridge supports. |
 | `ROS_DOMAIN_ID` | `0` | Use the same value on every machine and container that should talk |
 | `RMW_IMPLEMENTATION` | `rmw_fastrtps_cpp` | |
-| `ISAAC_SIM_IMAGE` | `nvcr.io/nvidia/isaac-sim:5.1.0` | Change the tag to upgrade |
+| `ISAAC_SIM_IMAGE` | `nvcr.io/nvidia/isaac-sim:6.2.0` | Change the tag to upgrade |
 | `ISAAC_SIM_CACHE` | `~/docker/isaac-sim` | Shader and asset caches persist here between runs |
 | `USER_UID` / `USER_GID` | `1000` | Set by `scripts/sync_ids.sh` so files in the workspace stay owned by you |
+| `ROS2_WORKSPACE` | Tooling repo root | Path to an existing local ROS 2 checkout to mount at `/ws` |
 | `PYTHONPATH` | | For VS Code Python analysis only |
 
 Don't put comments on the same line as a value in `.env`.
+
+## Developing a separate checkout
+
+Set `ROS2_WORKSPACE` to the absolute path of your local project in the tooling repo's `.env`, or
+export it in the shell. From the tooling repo, run:
+
+```bash
+export ROS2_WORKSPACE="$HOME/code/my_robot_repo"
+make up BUILD_ROS2=true BUILD_ISAAC_SIM=true
+make colcon
+```
+
+The ROS 2 container mounts the checkout read-write at `/ws`. Colcon writes `build/`, `install/`,
+and `log/` into that checkout, and `make clean` removes those directories from the selected
+workspace. The tooling repo supplies the Fast DDS profile to both services. Leave
+`ROS2_WORKSPACE` unset to use the bundled demo.
 
 ## Example package: `isaac_bridge_demo`
 
@@ -173,8 +192,8 @@ Copy or rename the package, then:
 
 1. Install [Docker](https://docs.docker.com/engine/install/), [VS Code](https://code.visualstudio.com/) and the
    [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension.
-2. Open this folder and choose **Reopen in Container**. VS Code builds `docker/Dockerfile` and mounts the repo at `/ws`.
-3. Use **Terminal → Run Task…**:
+2. Open the tooling repo and choose **Reopen in Container**. VS Code uses the Compose `ros2` service and opens the selected checkout at `/ws`. If you set `ROS2_WORKSPACE` in a shell, launch VS Code from that shell so it inherits the variable.
+3. With the bundled demo open, use **Terminal → Run Task…**:
    - `import from workspace file`: run `vcs import` on the repos listed in `src/ros2.repos`
    - `install dependencies`: run `rosdep install`
    - `build` / `debug` / `test`: run colcon
@@ -183,7 +202,8 @@ Copy or rename the package, then:
 
 Debug configurations for Python and gdb are in [`.vscode/launch.json`](.vscode/launch.json).
 
-The Dev Container and the `ros2` compose service use the same image, so you can use either one, or both at once.
+When you open an external checkout, VS Code uses that checkout's `.vscode` tasks and launch configurations.
+Closing VS Code leaves the Compose services running.
 
 ## Continuous integration
 

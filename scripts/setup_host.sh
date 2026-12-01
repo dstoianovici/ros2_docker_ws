@@ -8,6 +8,10 @@ if ! command -v nvidia-smi >/dev/null; then
   echo "nvidia-smi not found. Install the NVIDIA driver first (e.g. 'sudo ubuntu-drivers install')." >&2
   exit 1
 fi
+if ! nvidia-smi -L >/dev/null; then
+  echo "The host NVIDIA driver cannot enumerate GPUs. Restore host GPU access before running setup." >&2
+  exit 1
+fi
 
 if ! command -v docker >/dev/null; then
   echo ">> Installing Docker Engine"

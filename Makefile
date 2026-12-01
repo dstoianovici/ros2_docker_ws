@@ -38,5 +38,5 @@ ps:             ## Show running services
 down:           ## Stop all services (regardless of flags)
 	$(COMPOSE_ALL) down
 
-clean:          ## Remove colcon build artifacts
-	rm -rf build install log
+clean:          ## Remove colcon build artifacts from the selected workspace
+	bash scripts/clean_workspace.sh
